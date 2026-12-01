@@ -1,0 +1,233 @@
+import { app } from './example.mjs';
+import {
+    canRecord,
+    CanvasRecorder,
+    download,
+    formatDuration,
+    formatSize,
+    pickFormat,
+    saveSnapshot,
+    timestamp
+} from './recorder.mjs';
+
+const STORAGE_KEY = 'glyph-rain:output';
+
+const FPS_OPTIONS = [30, 60, 120];
+const QUALITY_OPTIONS = [
+    ['High', 40_000_000],
+    ['Balanced', 20_000_000],
+    ['Small', 8_000_000]
+];
+const LENGTH_OPTIONS = [
+    ['Until stopped', 0],
+    ['5 seconds', 5],
+    ['10 seconds', 10],
+    ['20 seconds', 20],
+    ['30 seconds', 30]
+];
+
+const loadSettings = () => {
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    } catch {
+        return {};
+    }
+};
+
+const saveSettings = (settings) => {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    } catch {
+        // private mode and the like: settings simply will not persist
+    }
+};
+
+const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
+
+const createRow = (label, input) => {
+    const row = document.createElement('div');
+    row.className = 'control-row';
+    const caption = document.createElement('label');
+    caption.textContent = label;
+    caption.htmlFor = input.id;
+    row.append(caption, input);
+    return row;
+};
+
+const createSelect = (id, options) => {
+    const select = document.createElement('select');
+    select.id = id;
+    for (const [label, value] of options) {
+        select.add(new Option(label, String(value)));
+    }
+    return select;
+};
+
+/**
+ * Builds the Output section: video recording and PNG snapshots.
+ *
+ * @param {object} data - The shared Observer data store.
+ * @returns {HTMLElement} The section.
+ */
+export const createOutputControls = (data) => {
+    const stored = loadSettings();
+
+    const section = document.createElement('details');
+    section.className = 'control-group';
+    section.open = true;
+    const heading = document.createElement('summary');
+    heading.textContent = 'Output';
+    section.append(heading);
+
+    const format = pickFormat();
+    const formatLabel = format ? (format.ext === 'mp4' ? 'MP4' : 'WebM') : '';
+    const fps = createSelect('record-fps', FPS_OPTIONS.map((value) => [`${value} fps`, value]));
+    const quality = createSelect('record-quality', QUALITY_OPTIONS);
+    const length = createSelect('record-length', LENGTH_OPTIONS);
+    fps.value = String(FPS_OPTIONS.includes(stored.fps) ? stored.fps : 60);
+    quality.value = String(QUALITY_OPTIONS.some(([, v]) => v === stored.bitrate) ? stored.bitrate : 20_000_000);
+    length.value = String(LENGTH_OPTIONS.some(([, v]) => v === stored.duration) ? stored.duration : 0);
+
+    const hide = document.createElement('input');
+    hide.type = 'checkbox';
+    hide.id = 'record-hide-panel';
+    hide.checked = stored.hidePanel !== false;
+    const hideRow = document.createElement('div');
+    hideRow.className = 'control-row';
+    const hideLabel = document.createElement('label');
+    hideLabel.textContent = 'Hide panel while recording';
+    hideLabel.htmlFor = hide.id;
+    hideRow.append(hideLabel, hide);
+
+    const persist = () => saveSettings({
+        fps: Number(fps.value),
+        bitrate: Number(quality.value),
+        duration: Number(length.value),
+        hidePanel: hide.checked
+    });
+    [fps, quality, length, hide].forEach((input) => input.addEventListener('change', persist));
+
+    const record = document.createElement('button');
+    record.type = 'button';
+    record.className = 'record-button';
+    record.textContent = '● Record video';
+    record.disabled = !canRecord;
+
+    const snapshot = document.createElement('button');
+    snapshot.type = 'button';
+    snapshot.className = 'secondary-button';
+    snapshot.textContent = 'Save PNG snapshot';
+
+    const status = document.createElement('p');
+    status.className = 'record-status';
+
+    const badge = document.createElement('div');
+    badge.className = 'record-badge';
+    badge.hidden = true;
+    badge.title = 'Click or press R to stop recording';
+
+    const setStatus = (text, tone = '') => {
+        status.textContent = text;
+        status.dataset.tone = tone;
+    };
+
+    const recorder = new CanvasRecorder(canvas, {
+        onProgress: (seconds) => {
+            record.textContent = `■ Stop recording (${formatDuration(seconds)})`;
+            badge.textContent = `● REC ${formatDuration(seconds)} — click or press R to stop`;
+            setStatus(`Recording ${formatDuration(seconds)} · ${formatLabel}`, 'live');
+        },
+        onFinish: ({ blob, ext, seconds }) => {
+            const name = `glyph-rain-${timestamp()}.${ext}`;
+            download(blob, name);
+            setStatus(`Saved ${name} · ${formatDuration(seconds)} · ${formatSize(blob.size)}`, 'done');
+            finish();
+        },
+        onError: (error) => {
+            setStatus(error.message, 'error');
+            finish();
+        }
+    });
+
+    const finish = () => {
+        document.body.classList.remove('hide-panel');
+        badge.hidden = true;
+        badge.textContent = '';
+        record.textContent = '● Record video';
+        record.classList.remove('recording');
+    };
+
+    const start = () => {
+        if (!canRecord) return;
+        const hidePanel = hide.checked;
+        if (!recorder.start({
+            fps: Number(fps.value),
+            bitrate: Number(quality.value),
+            duration: Number(length.value)
+        })) {
+            return;
+        }
+        record.classList.add('recording');
+        if (hidePanel) {
+            document.body.classList.add('hide-panel');
+            badge.hidden = false;
+            badge.textContent = `● REC ${formatDuration(0)} — click or press R to stop`;
+            document.body.append(badge);
+        }
+        setStatus(`Recording ${formatDuration(0)} · ${formatLabel}`, 'live');
+    };
+
+    const stop = () => recorder.stop();
+
+    record.addEventListener('click', () => {
+        if (recorder.recording) stop();
+        else start();
+    });
+    badge.addEventListener('click', stop);
+
+    snapshot.addEventListener('click', async () => {
+        snapshot.disabled = true;
+        try {
+            await saveSnapshot(app, canvas, `glyph-rain-${timestamp()}.png`);
+            setStatus(`Saved glyph-rain-${timestamp()}.png`, 'done');
+        } catch (error) {
+            setStatus(error.message, 'error');
+        } finally {
+            snapshot.disabled = false;
+        }
+    });
+
+    window.addEventListener('keydown', (event) => {
+        const target = /** @type {HTMLElement} */ (event.target);
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        if (target.closest('input, select, textarea, [contenteditable]')) return;
+        if (event.key.toLowerCase() === 'r') {
+            event.preventDefault();
+            if (recorder.recording) stop();
+            else start();
+        }
+    });
+
+    setStatus(
+        canRecord ? `Ready · ${formatLabel} · press R to record` : 'Video recording is not supported in this browser.',
+        canRecord ? '' : 'error'
+    );
+
+    const hint = document.createElement('p');
+    hint.className = 'control-hint';
+    hint.textContent = 'Records the canvas exactly as shown at the current window size. Use a larger window or a ' +
+        'fullscreen tab for a bigger video. Audio is not recorded.';
+
+    section.append(
+        createRow('Frame rate', fps),
+        createRow('Quality', quality),
+        createRow('Length', length),
+        hideRow,
+        record,
+        snapshot,
+        status,
+        hint
+    );
+
+    return section;
+};

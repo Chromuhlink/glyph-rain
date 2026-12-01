@@ -1,3 +1,6 @@
+import { createOutputControls } from './output.mjs';
+import { restoreSavedSettings, savedSettingsName } from './saved-settings.mjs';
+
 const PRESET_NAMES = ['None / original splat', 'Neon Cyan', 'Ghost Room', 'Snowfall', 'Deep Sea', 'Hologram', 'Uplink'];
 
 // [data path, label, minimum/type, maximum, step]
@@ -46,6 +49,16 @@ const GROUPS = [
     ['Bloom', [
         ['post.bloom', 'Intensity', 0, 0.5, 0.001],
         ['post.blurLevel', 'Blur level', 1, 16, 1]
+    ]],
+    ['Camera', [
+        ['camera.fov', 'Field of view', 20, 120, 1],
+        ['camera.orbitSpeed', 'Orbit speed', 0.02, 1, 0.01],
+        ['camera.zoomSpeed', 'Zoom speed', 0.0002, 0.01, 0.0002],
+        ['camera.damping', 'Smoothing', 0, 0.995, 0.005],
+        ['camera.fly', 'Fly (WASD / QE)', 'checkbox'],
+        ['camera.turntable', 'Turntable', 'checkbox'],
+        ['camera.turntableSpeed', 'Turntable speed (°/s)', 0, 60, 1],
+        ['camera.reset', 'Reset view', 'button']
     ]]
 ];
 
@@ -80,12 +93,21 @@ export function createControls(data) {
     for (const [title, fields] of GROUPS) {
         const section = document.createElement('details');
         section.className = 'control-group';
-        section.open = title === 'Playback' || title === 'Glyphs';
+        section.open = ['Playback', 'Glyphs', 'Camera'].includes(title);
         const heading = document.createElement('summary');
         heading.textContent = title;
         section.append(heading);
 
         for (const [path, label, typeOrMin, max, step] of fields) {
+            if (typeOrMin === 'button') {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'secondary-button';
+                button.textContent = label;
+                button.addEventListener('click', () => data.set(path, (data.get(path) ?? 0) + 1));
+                section.append(button);
+                continue;
+            }
             const row = document.createElement('div');
             row.className = 'control-row';
             const caption = document.createElement('label');
@@ -147,7 +169,8 @@ export function createControls(data) {
 
     const footer = document.createElement('p');
     footer.className = 'control-hint';
-    footer.textContent = 'Drag the scene to orbit · Scroll to zoom. Manual edits pause preset cycling.';
+    footer.textContent = 'Drag to orbit · right drag to look · scroll to zoom · WASD / QE to fly · R records. ' +
+        'Manual edits pause preset cycling.';
     const stats = document.createElement('p');
     stats.className = 'control-stats';
     const updateStats = () => {
@@ -156,6 +179,6 @@ export function createControls(data) {
     data.on('data.stats.gsplats:set', updateStats);
     updateStats();
     body.append(footer, stats);
+    body.append(createOutputControls(data));
 }
-import { restoreSavedSettings, savedSettingsName } from './saved-settings.mjs';
 

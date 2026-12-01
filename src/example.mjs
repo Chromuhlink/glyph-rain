@@ -328,7 +328,7 @@ app.root.addChild(camera);
 
 // orbit and fly: drag to orbit, right drag to look around, WASD / QE to move (shift fast, ctrl slow)
 camera.addComponent('script');
-camera.script.create(CameraControls, {
+const cameraControls = camera.script.create(CameraControls, {
     properties: {
         focusPoint: focusPos,
         pitchRange: new Vec2(-90, 90),
@@ -336,6 +336,89 @@ camera.script.create(CameraControls, {
         moveFastSpeed: 6,
         moveSlowSpeed: 0.4
     }
+});
+
+// The camera as framed when the app opened, used by reset and as the turntable's starting angle
+const initialPosition = cameraPos.clone();
+const initialFocus = focusPos.clone();
+
+// Camera settings, exposed in the control panel
+data.set('camera.fov', cameraFov);
+data.set('camera.orbitSpeed', cameraControls.rotateSpeed);
+data.set('camera.zoomSpeed', cameraControls.zoomSpeed);
+data.set('camera.damping', cameraControls.rotateDamping);
+data.set('camera.fly', cameraControls.enableFly);
+data.set('camera.turntable', false);
+data.set('camera.turntableSpeed', 8);
+data.set('camera.reset', 0);
+
+data.on('camera.fov:set', (value) => {
+    camera.camera.fov = value;
+});
+data.on('camera.orbitSpeed:set', (value) => {
+    cameraControls.rotateSpeed = value;
+});
+data.on('camera.zoomSpeed:set', (value) => {
+    cameraControls.zoomSpeed = value;
+});
+data.on('camera.damping:set', (value) => {
+    cameraControls.rotateDamping = value;
+    cameraControls.zoomDamping = value;
+    cameraControls.moveDamping = value;
+    cameraControls.focusDamping = value;
+});
+data.on('camera.fly:set', (value) => {
+    cameraControls.enableFly = value;
+});
+
+// A slow orbit around the framed view, for hands-free shooting. Camera controls are disabled while
+// it runs, as they write the camera transform every frame.
+let turntableAngle = 0;
+let turntableRadius = distance;
+let turntableHeight = 0;
+
+const measureTurntable = () => {
+    const position = camera.getPosition();
+    turntableRadius = Math.hypot(position.x - focusPos.x, position.z - focusPos.z) || distance;
+    turntableHeight = position.y - focusPos.y;
+    turntableAngle = Math.atan2(position.z - focusPos.z, position.x - focusPos.x);
+};
+
+const enableTurntable = () => {
+    measureTurntable();
+    cameraControls.enabled = false;
+};
+
+const disableTurntable = () => {
+    // hand the view the turntable ended on to the orbit controls
+    cameraControls.reset(focusPos, camera.getPosition().clone());
+    cameraControls.enabled = true;
+};
+
+data.on('camera.turntable:set', (enabled) => {
+    if (enabled) enableTurntable();
+    else disableTurntable();
+});
+
+data.on('camera.reset:set', () => {
+    camera.setPosition(initialPosition);
+    camera.lookAt(initialFocus);
+    if (data.get('camera.turntable')) {
+        measureTurntable();
+    } else {
+        cameraControls.reset(initialFocus, initialPosition);
+    }
+});
+
+app.on('update', (dt) => {
+    if (!data.get('camera.turntable')) return;
+    turntableAngle += dt * data.get('camera.turntableSpeed') * Math.PI / 180;
+    camera.setPosition(
+        focusPos.x + Math.cos(turntableAngle) * turntableRadius,
+        focusPos.y + turntableHeight,
+        focusPos.z + Math.sin(turntableAngle) * turntableRadius
+    );
+    camera.lookAt(focusPos);
 });
 
 // Bloom makes the drop heads glow
@@ -447,3 +530,5 @@ app.on('update', (dt) => {
 app.on('destroy', () => {
     cameraFrame.destroy();
 });
+
+export { app, camera, cameraControls };
