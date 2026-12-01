@@ -1,0 +1,61 @@
+{
+  "name": "Antithesis — Green Rain 01",
+  "savedAt": "2026-11-16T14:21:12.329Z",
+  "settings": {
+    "renderer": 1,
+    "glyph": {
+      "percent": 4,
+      "size": 0.003,
+      "snap": true,
+      "swaps": 1.6,
+      "brightness": 1.6,
+      "glow": 0.15,
+      "shading": 0.6,
+      "opacity": 1,
+      "color": [
+        0,
+        0.9803921568627451,
+        0.19607843137254902
+      ],
+      "head": [
+        0.85,
+        1,
+        1
+      ]
+    },
+    "rain": {
+      "speed": 33.3,
+      "trail": 39.9,
+      "spacing": 40,
+      "head": 0.98
+    },
+    "fall": {
+      "distance": 0.13,
+      "speed": 0.27
+    },
+    "others": {
+      "density": 0.5,
+      "maxSize": 0.003,
+      "opacity": 0.6,
+      "brightness": 0.25,
+      "tint": 1,
+      "rain": 0.5
+    },
+    "turb": {
+      "amount": 0,
+      "scale": 0.5,
+      "speed": 0.6,
+      "room": 0
+    },
+    "post": {
+      "bloom": 0.21,
+      "blurLevel": 4
+    },
+    "animate": true,
+    "effectPlaying": false,
+    "fadeDuration": 2,
+    "holdDuration": 3,
+    "autoPlay": false,
+    "preset": 1
+  }
+}

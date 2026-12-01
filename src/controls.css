@@ -1,0 +1,58 @@
+#controlPanel {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 2;
+    box-sizing: border-box;
+    width: min(310px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: #e5edf2;
+    background: rgba(15, 20, 27, 0.95);
+    border: 1px solid #36424f;
+    border-radius: 12px;
+    box-shadow: 0 12px 40px #0006;
+    font: 13px/1.5 system-ui, sans-serif;
+    color-scheme: dark;
+    accent-color: #56d9f3;
+    scrollbar-width: thin;
+}
+
+#controlPanel > summary {
+    padding: 14px 16px;
+    font-size: 15px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+#controlPanel > summary span {
+    float: right;
+    color: #91a5b5;
+    font-size: 12px;
+    font-weight: 400;
+    padding-top: 3px;
+}
+
+#controlPanelBody { padding: 0 16px 12px; }
+.effect-playback { width: 100%; padding: 10px 14px; border: 1px solid #56d9f3; border-radius: 6px; background: #163c48; color: #dffaff; font: inherit; font-weight: 650; cursor: pointer; }
+.effect-playback:hover { background: #205363; }
+.restore-settings { width: 100%; margin: 0 0 14px; padding: 8px 12px; border: 1px solid #465565; border-radius: 6px; background: #202b36; color: #dffaff; font: inherit; cursor: pointer; }
+.restore-settings:hover { background: #304354; }
+#controlPanel .playback-hint { margin: 8px 0 14px; }
+.control-group { border-top: 1px solid #303b46; padding: 9px 0; }
+.control-group > summary { cursor: pointer; font-weight: 600; padding: 3px 0; }
+.control-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.control-row label { color: #c1ced8; }
+.control-row select { min-width: 0; max-width: 190px; padding: 6px; border: 1px solid #465565; border-radius: 5px; background: #202b36; font: inherit; }
+.control-row input[type="checkbox"] { width: 17px; height: 17px; }
+.control-row input[type="color"] { width: 44px; height: 26px; padding: 2px; border: 1px solid #465565; border-radius: 4px; background: #202b36; }
+.control-range { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; }
+.control-range output { color: #7de1f5; font-variant-numeric: tabular-nums; }
+.control-range input { grid-column: 1 / -1; width: 100%; margin: 5px 0 0; min-height: 22px; cursor: pointer; }
+#controlPanel :focus-visible { outline: 2px solid #7de1f5; outline-offset: 3px; }
+.control-hint, .control-stats { color: #91a5b5; font-size: 11px; margin: 10px 0 0; }
+
+@media (max-width: 600px) {
+    #controlPanel { top: 10px; right: 10px; width: min(280px, calc(100vw - 20px)); max-height: 55dvh; }
+}

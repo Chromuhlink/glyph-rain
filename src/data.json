@@ -1,0 +1,24 @@
+{
+  "glyph.percent": 8,
+  "glyph.brightness": 3.3,
+  "glyph.color": [
+    0,
+    0.85,
+    1
+  ],
+  "glyph.head": [
+    0.85,
+    1,
+    1
+  ],
+  "rain.speed": 22,
+  "rain.trail": 18,
+  "others.density": 0.5,
+  "others.maxSize": 0.003,
+  "others.opacity": 0.6,
+  "others.brightness": 0.25,
+  "others.tint": 1,
+  "others.rain": 0.5,
+  "post.bloom": 0.06,
+  "preset": 1
+}
