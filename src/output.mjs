@@ -1,4 +1,5 @@
 import { app } from './example.mjs';
+import { hasModifier, isTypingTarget } from './keys.mjs';
 import {
     canRecord,
     CanvasRecorder,
@@ -92,6 +93,17 @@ export const createOutputControls = (data) => {
     hide.type = 'checkbox';
     hide.id = 'record-hide-panel';
     hide.checked = stored.hidePanel !== false;
+    const timelineRestart = document.createElement('input');
+    timelineRestart.type = 'checkbox';
+    timelineRestart.id = 'record-timeline';
+    timelineRestart.checked = stored.timelineRestart !== false;
+    const timelineRow = document.createElement('div');
+    timelineRow.className = 'control-row';
+    const timelineLabel = document.createElement('label');
+    timelineLabel.textContent = 'Restart camera timeline';
+    timelineLabel.htmlFor = timelineRestart.id;
+    timelineRow.append(timelineLabel, timelineRestart);
+
     const hideRow = document.createElement('div');
     hideRow.className = 'control-row';
     const hideLabel = document.createElement('label');
@@ -103,9 +115,10 @@ export const createOutputControls = (data) => {
         fps: Number(fps.value),
         bitrate: Number(quality.value),
         duration: Number(length.value),
-        hidePanel: hide.checked
+        hidePanel: hide.checked,
+        timelineRestart: timelineRestart.checked
     });
-    [fps, quality, length, hide].forEach((input) => input.addEventListener('change', persist));
+    [fps, quality, length, hide, timelineRestart].forEach((input) => input.addEventListener('change', persist));
 
     const record = document.createElement('button');
     record.type = 'button';
@@ -167,6 +180,9 @@ export const createOutputControls = (data) => {
         })) {
             return;
         }
+        if (timelineRestart.checked && (data.get('camera.keys') ?? 0) > 0) {
+            data.set('camera.restart', (data.get('camera.restart') ?? 0) + 1);
+        }
         record.classList.add('recording');
         if (hidePanel) {
             document.body.classList.add('hide-panel');
@@ -198,9 +214,7 @@ export const createOutputControls = (data) => {
     });
 
     window.addEventListener('keydown', (event) => {
-        const target = /** @type {HTMLElement} */ (event.target);
-        if (event.metaKey || event.ctrlKey || event.altKey) return;
-        if (target.closest('input, select, textarea, [contenteditable]')) return;
+        if (hasModifier(event) || isTypingTarget(event.target)) return;
         if (event.key.toLowerCase() === 'r') {
             event.preventDefault();
             if (recorder.recording) stop();
@@ -222,6 +236,7 @@ export const createOutputControls = (data) => {
         createRow('Frame rate', fps),
         createRow('Quality', quality),
         createRow('Length', length),
+        timelineRow,
         hideRow,
         record,
         snapshot,

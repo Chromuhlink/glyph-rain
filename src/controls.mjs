@@ -1,5 +1,7 @@
+import { hasModifier, isTypingTarget } from './keys.mjs';
 import { createOutputControls } from './output.mjs';
 import { restoreSavedSettings, savedSettingsName } from './saved-settings.mjs';
+import { createTimelineControls } from './timeline-ui.mjs';
 
 const PRESET_NAMES = ['None / original splat', 'Neon Cyan', 'Ghost Room', 'Snowfall', 'Deep Sea', 'Hologram', 'Uplink'];
 
@@ -77,9 +79,18 @@ export function createControls(data) {
     playback.addEventListener('click', () => data.set('effectPlaying', !data.get('effectPlaying')));
     data.on('effectPlaying:set', syncPlayback);
     syncPlayback();
+
+    // P starts and stops the effect from anywhere, panel hidden or not
+    window.addEventListener('keydown', (event) => {
+        if (hasModifier(event) || isTypingTarget(event.target)) return;
+        if (event.key.toLowerCase() === 'p') {
+            event.preventDefault();
+            data.set('effectPlaying', !data.get('effectPlaying'));
+        }
+    });
     const playbackHint = document.createElement('p');
     playbackHint.className = 'control-hint playback-hint';
-    playbackHint.textContent = 'Play / Stop fades the effect in or out using Transition (s).';
+    playbackHint.textContent = 'Play / Stop (P) fades the effect in or out using Transition (s).';
     body.append(playback, playbackHint);
 
     const restore = document.createElement('button');
@@ -169,8 +180,8 @@ export function createControls(data) {
 
     const footer = document.createElement('p');
     footer.className = 'control-hint';
-    footer.textContent = 'Drag to orbit · right drag to look · scroll to zoom · WASD / QE to fly · R records. ' +
-        'Manual edits pause preset cycling.';
+    footer.textContent = 'Drag to orbit · right drag to look · scroll to zoom · WASD / QE to fly · ' +
+        'P play / stop effect · R record · T camera timeline · K add key. Manual edits pause preset cycling.';
     const stats = document.createElement('p');
     stats.className = 'control-stats';
     const updateStats = () => {
@@ -179,6 +190,7 @@ export function createControls(data) {
     data.on('data.stats.gsplats:set', updateStats);
     updateStats();
     body.append(footer, stats);
+    body.append(createTimelineControls(data));
     body.append(createOutputControls(data));
 }
 

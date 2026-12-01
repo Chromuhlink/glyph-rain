@@ -28,6 +28,7 @@ import {
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { GSplatGlyphRainShaderEffect } from 'playcanvas/scripts/esm/gsplat/shader-effect-glyph-rain.mjs';
 
+import { CameraTimeline } from './camera-timeline.mjs';
 import { data, deviceType } from './context.mjs';
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('application-canvas'));
@@ -352,6 +353,18 @@ data.set('camera.turntable', false);
 data.set('camera.turntableSpeed', 8);
 data.set('camera.reset', 0);
 
+// Camera timeline (keyframes): state mirrored into the data store by the timeline itself
+data.set('camera.playhead', 0);
+data.set('camera.duration', 12);
+data.set('camera.loop', true);
+data.set('camera.keys', 0);
+data.set('camera.keyTimes', []);
+data.set('camera.timelinePlaying', false);
+data.set('camera.keyAdd', 0);
+data.set('camera.keyDelete', 0);
+data.set('camera.keysClear', 0);
+data.set('camera.restart', 0);
+
 data.on('camera.fov:set', (value) => {
     camera.camera.fov = value;
 });
@@ -401,8 +414,10 @@ data.on('camera.turntable:set', (enabled) => {
 });
 
 data.on('camera.reset:set', () => {
+    if (data.get('camera.timelinePlaying')) data.set('camera.timelinePlaying', false);
     camera.setPosition(initialPosition);
     camera.lookAt(initialFocus);
+    cameraControls.focusPoint = initialFocus;
     if (data.get('camera.turntable')) {
         measureTurntable();
     } else {
@@ -410,8 +425,14 @@ data.on('camera.reset:set', () => {
     }
 });
 
+// Keyframed camera moves, played back on a timeline. Records and plays from the start when the
+// recorder asks it to.
+const timeline = new CameraTimeline({ camera, focusPoint: initialFocus, cameraControls, data });
+
 app.on('update', (dt) => {
-    if (!data.get('camera.turntable')) return;
+    timeline.update(dt);
+
+    if (!data.get('camera.turntable') || timeline.playing) return;
     turntableAngle += dt * data.get('camera.turntableSpeed') * Math.PI / 180;
     camera.setPosition(
         focusPos.x + Math.cos(turntableAngle) * turntableRadius,
@@ -531,4 +552,6 @@ app.on('destroy', () => {
     cameraFrame.destroy();
 });
 
-export { app, camera, cameraControls };
+export { app, camera, cameraControls, timeline };
+
+if (import.meta.env.DEV) window.__glyph = { app, camera, cameraControls, timeline };

@@ -21,6 +21,35 @@ Orbit with a drag, right-drag to look around, scroll to zoom, and fly with **WAS
 fast, ctrl slow). The **Camera** section of the panel exposes field of view, orbit / zoom speed,
 smoothing, a fly toggle, **Turntable** (a hands-free orbit around the framed view) and **Reset view**.
 
+## Camera timeline
+
+The **Camera timeline** section keyframes the camera so a shot can be replayed exactly:
+
+- Move the camera where you want it, then **+ Key** (or <kbd>K</kbd>) to key the current position
+  and look-at target at the playhead.
+- Scrub the playhead to a new time, move the camera again, and add another key. Adding a key at a
+  time that already has one replaces it.
+- **Play** (or <kbd>T</kbd>) plays back through the keys with eased motion; **Stop** rewinds to 0.
+  Looping is on by default, and the duration can be set from 0.5 s up to 10 minutes.
+- Key chips jump to a time; click the chip once to jump, double-click to delete that key.
+- Keys live in `localStorage`, so the timeline survives reloads.
+
+While the timeline plays, the orbit controls are parked; when it pauses, the view is handed back
+to them focused on the shot's target, so you can keep moving and keying. **Restart camera timeline**
+in the Output section (on by default) rewinds and plays the timeline whenever a recording starts, so
+every take is identical.
+
+## Shortcuts
+
+| Key | Action |
+| --- | ------ |
+| <kbd>P</kbd> | Play / stop the effect |
+| <kbd>R</kbd> | Start / stop video recording |
+| <kbd>T</kbd> | Play / pause the camera timeline |
+| <kbd>K</kbd> | Add a camera key at the playhead |
+| Drag / right-drag / wheel | Orbit / look / zoom |
+| <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Q</kbd><kbd>E</kbd> | Fly (shift fast, ctrl slow) |
+
 ## Video & snapshots
 
 The **Output** section records the canvas as video, or saves a PNG:
@@ -30,6 +59,7 @@ The **Output** section records the canvas as video, or saves a PNG:
 - **Length** — until stopped, or auto-stop at 5 / 10 / 20 / 30 seconds.
 - **Record video** (or press <kbd>R</kbd>) starts / stops. When "Hide panel while recording" is on, a
   floating REC badge stays visible so you can stop with a click or <kbd>R</kbd>.
+- **Restart camera timeline** rewinds and plays the keyframed camera whenever recording starts.
 - **Save PNG snapshot** grabs a frame at full canvas resolution.
 
 The video is captured at the current window size and device pixel ratio, so use a larger window or a
@@ -44,8 +74,11 @@ src/main.mjs          entry: restores saved settings, builds controls, boots the
 src/example.mjs       PlayCanvas app, asset loading, presets, per-frame fade/preset logic
 src/controls.mjs      control panel UI (sliders, colors, playback)
 src/controls.css      panel styling
+src/camera-timeline.mjs  camera keyframes, interpolation, playback, persistence
+src/timeline-ui.mjs   Camera timeline section
 src/output.mjs        Output section: video recording and PNG snapshots
 src/recorder.mjs      canvas capture helpers (MediaRecorder, snapshot, download)
+src/keys.mjs          keyboard shortcut helpers
 src/context.mjs       shared Observer data store
 src/saved-settings.mjs  applies the preset snapshot on load
 src/data.json         original exported example values (reference only)

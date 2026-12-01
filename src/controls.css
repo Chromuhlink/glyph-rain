@@ -77,3 +77,22 @@ body.hide-panel #controlPanel { opacity: 0; pointer-events: none; }
 
 .record-badge { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 3; padding: 9px 16px; border: 1px solid #f0657a; border-radius: 999px; background: rgba(30, 10, 16, 0.9); color: #ffd9df; font: 12px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: 0 8px 24px #0008; }
 .record-badge[hidden] { display: none; }
+
+.timeline-transport { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
+.timeline-play, .timeline-stop { padding: 8px 12px; border: 1px solid #56d9f3; border-radius: 6px; background: #163c48; color: #dffaff; font: inherit; font-weight: 600; cursor: pointer; }
+.timeline-play:hover, .timeline-stop:hover { background: #205363; }
+.timeline-play.playing { border-color: #ffd479; background: #4a3a12; color: #ffe9b8; }
+.timeline-play:disabled, .timeline-stop:disabled { opacity: 0.45; cursor: default; }
+.timeline-stop { border-color: #465565; background: #202b36; font-weight: 400; }
+.timeline-scrub-row { margin-top: 12px; }
+.timeline-number { width: 78px; padding: 6px; border: 1px solid #465565; border-radius: 5px; background: #202b36; color: inherit; font: inherit; }
+.timeline-keys-label { margin: 14px 0 6px; color: #c1ced8; }
+.timeline-keys { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; align-items: center; }
+.timeline-key { padding: 3px 9px; border: 1px solid #465565; border-radius: 999px; background: #1b242e; color: #cfe9f2; font: 11px/1.5 ui-monospace, monospace; cursor: pointer; }
+.timeline-key:hover { border-color: #56d9f3; }
+.timeline-key.active { border-color: #7de1f5; background: #205363; color: #fff; }
+.timeline-empty { color: #6f8494; font-size: 11px; font-style: italic; }
+.timeline-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.timeline-actions .secondary-button { margin-top: 0; font-size: 12px; padding: 7px 8px; }
+.timeline-actions .secondary-button:last-child { grid-column: 1 / -1; }
+.timeline-actions .secondary-button:disabled { opacity: 0.45; }
