@@ -1,4 +1,6 @@
-import { app } from './example.mjs';
+import { Color, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F } from 'playcanvas';
+
+import { app, camera, cameraFrame } from './example.mjs';
 import { hasModifier, isTypingTarget } from './keys.mjs';
 import {
     canRecord,
@@ -89,6 +91,17 @@ export const createOutputControls = (data) => {
     quality.value = String(QUALITY_OPTIONS.some(([, v]) => v === stored.bitrate) ? stored.bitrate : 20_000_000);
     length.value = String(LENGTH_OPTIONS.some(([, v]) => v === stored.duration) ? stored.duration : 0);
 
+    const transparent = document.createElement('input');
+    transparent.type = 'checkbox';
+    transparent.id = 'record-transparent';
+    transparent.checked = stored.transparent !== false;
+    const transparentRow = document.createElement('div');
+    transparentRow.className = 'control-row';
+    const transparentLabel = document.createElement('label');
+    transparentLabel.textContent = 'Transparent PNG';
+    transparentLabel.htmlFor = transparent.id;
+    transparentRow.append(transparentLabel, transparent);
+
     const hide = document.createElement('input');
     hide.type = 'checkbox';
     hide.id = 'record-hide-panel';
@@ -116,9 +129,10 @@ export const createOutputControls = (data) => {
         bitrate: Number(quality.value),
         duration: Number(length.value),
         hidePanel: hide.checked,
-        timelineRestart: timelineRestart.checked
+        timelineRestart: timelineRestart.checked,
+        transparentPng: transparent.checked
     });
-    [fps, quality, length, hide, timelineRestart].forEach((input) => input.addEventListener('change', persist));
+    [fps, quality, length, hide, timelineRestart, transparent].forEach((input) => input.addEventListener('change', persist));
 
     const record = document.createElement('button');
     record.type = 'button';
@@ -203,12 +217,29 @@ export const createOutputControls = (data) => {
 
     snapshot.addEventListener('click', async () => {
         snapshot.disabled = true;
+        const clearColor = camera.camera.clearColor.clone();
+        const formats = cameraFrame.rendering.renderFormats.slice();
+        const alpha = transparent.checked;
+
         try {
-            await saveSnapshot(app, canvas, `glyph-rain-${timestamp()}.png`);
-            setStatus(`Saved glyph-rain-${timestamp()}.png`, 'done');
+            if (alpha) {
+                // the default HDR scene target (RG11B10F) has no alpha channel, so the frame would
+                // come out opaque. Capture on an RGBA target, cleared to alpha 0.
+                cameraFrame.rendering.renderFormats = [PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F];
+                cameraFrame.update();
+                camera.camera.clearColor = new Color(clearColor.r, clearColor.g, clearColor.b, 0);
+            }
+            const name = `glyph-rain-${timestamp()}.png`;
+            await saveSnapshot(app, canvas, name);
+            setStatus(`Saved ${name}${alpha ? ' · transparent background' : ''}`, 'done');
         } catch (error) {
             setStatus(error.message, 'error');
         } finally {
+            camera.camera.clearColor = clearColor;
+            if (alpha) {
+                cameraFrame.rendering.renderFormats = formats;
+                cameraFrame.update();
+            }
             snapshot.disabled = false;
         }
     });
@@ -230,12 +261,14 @@ export const createOutputControls = (data) => {
     const hint = document.createElement('p');
     hint.className = 'control-hint';
     hint.textContent = 'Records the canvas exactly as shown at the current window size. Use a larger window or a ' +
-        'fullscreen tab for a bigger video. Audio is not recorded.';
+        'fullscreen tab for a bigger video. Audio is not recorded. Transparent PNGs keep an alpha channel, ' +
+        'ready to drop onto another background.';
 
     section.append(
         createRow('Frame rate', fps),
         createRow('Quality', quality),
         createRow('Length', length),
+        transparentRow,
         timelineRow,
         hideRow,
         record,

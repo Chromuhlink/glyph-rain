@@ -552,6 +552,6 @@ app.on('destroy', () => {
     cameraFrame.destroy();
 });
 
-export { app, camera, cameraControls, timeline };
+export { app, camera, cameraControls, cameraFrame, timeline };
 
-if (import.meta.env.DEV) window.__glyph = { app, camera, cameraControls, timeline };
+if (import.meta.env.DEV) window.__glyph = { app, camera, cameraControls, timeline, cameraFrame };

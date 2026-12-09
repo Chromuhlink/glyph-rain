@@ -61,6 +61,10 @@ The **Output** section records the canvas as video, or saves a PNG:
   floating REC badge stays visible so you can stop with a click or <kbd>R</kbd>.
 - **Restart camera timeline** rewinds and plays the keyframed camera whenever recording starts.
 - **Save PNG snapshot** grabs a frame at full canvas resolution.
+- **Transparent PNG** (on by default) saves the snapshot with an alpha channel and no black backdrop, so it
+  drops straight onto another background. For that shot only, the HDR scene target is switched from
+  `RG11B10F` to `RGBA16F` (the default format has no alpha), keeping bloom and post effects. Video remains
+  opaque, as `MediaRecorder` does not carry canvas alpha.
 
 The video is captured at the current window size and device pixel ratio, so use a larger window or a
 fullscreen tab for a bigger file. Format is WebM (VP9) where supported, MP4 otherwise; audio is not
